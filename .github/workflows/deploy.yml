@@ -1,0 +1,50 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to LocalStack and smoke test
+    runs-on: ubuntu-latest
+    env:
+      LOCALSTACK_AUTH_TOKEN: ${{ secrets.LOCALSTACK_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pytest flake8
+
+      - name: Lint
+        run: flake8 src tests
+
+      - name: Unit tests
+        run: python -m pytest
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Start LocalStack
+        uses: LocalStack/setup-localstack@v0.2.3
+        with:
+          image-tag: latest
+          install-awslocal: "true"
+
+      - name: Terraform init
+        run: terraform -chdir=terraform init
+
+      - name: Terraform apply
+        run: terraform -chdir=terraform apply -auto-approve
+
+      - name: Smoke test /health
+        run: |
+          API_URL=$(terraform -chdir=terraform output -raw api_url)
+          echo "Testing $API_URL/health"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/health")
+          echo "HTTP status: $STATUS"
+          test "$STATUS" = "200"
