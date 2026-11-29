@@ -40,4 +40,20 @@ jobs:
 
       - name: Validate
         run: terraform -chdir=terraform validate
-        
+
+  docker:
+    name: Docker build and security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t cicd-demo:${{ github.sha }} .
+
+      - name: Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: cicd-demo:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true

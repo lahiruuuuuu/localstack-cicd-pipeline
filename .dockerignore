@@ -1,0 +1,9 @@
+.git
+.github
+.terraform
+terraform
+tests
+README.md
+*.docx
+out.json
+payload.json
