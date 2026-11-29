@@ -51,7 +51,7 @@ jobs:
         run: docker build -t cicd-demo:${{ github.sha }} .
 
       - name: Trivy vulnerability scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: cicd-demo:${{ github.sha }}
           severity: CRITICAL
